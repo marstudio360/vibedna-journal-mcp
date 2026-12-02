@@ -64,6 +64,15 @@ def _write_needs_judge(fp: str, text: str) -> bool:
 OVERRIDE = "<override>"
 
 
+def _rule_note(d: dict) -> str:
+    """The quoted rule's date, and a newer entry on the same thing (fresh.py)."""
+    try:
+        import fresh
+        return fresh.rule_note(str(d.get("where") or ""), str(d.get("rule") or d.get("say") or ""))
+    except Exception:
+        return ""
+
+
 def _compiled_stop(call: dict, text: str, on: str) -> str:
     """The owner's mechanical rules as tests the judge wrote once (rulecompile.py): free, run on every command or
     write. The same text again within 30 min passes (a test can be wrong; never a deadlock)."""
@@ -89,7 +98,7 @@ def _compiled_stop(call: dict, text: str, on: str) -> str:
     _save(f, seen)
     what = "command" if on == "command" else "text"
     return (f"STOPPED BY THE OWNER'S RULES (exact test, no AI): this {what} breaks:\n" +
-            "\n".join(f"- {d['say']} ({d['where']})" for d in hits[:3]) +
+            "\n".join(f"- {d['say']} ({d['where']}){_rule_note(d)}" for d in hits[:3]) +
             "\nDo it the right way above. (If the test is wrong, the same call passes if run again unchanged.)")
 
 

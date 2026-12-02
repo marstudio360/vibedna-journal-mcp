@@ -186,5 +186,10 @@ def reminder_note(cmd: str, seen: dict) -> str:
     if not new:
         return ""
     seen["rem"] = sorted(shown | {d["where"] for d in new})[-300:]
-    lines = [f"- {d['rule']} ({d['where']})" for d in new]
+    try:
+        import fresh
+        note = lambda d: fresh.rule_note(str(d["where"]), str(d.get("rule") or ""))  # noqa: E731
+    except Exception:
+        note = lambda d: ""  # noqa: E731
+    lines = [f"- {d['rule']} ({d['where']}){note(d)}" for d in new]
     return "OWNER RULES FOR THIS COMMAND (reminder, nothing was stopped; follow them):\n" + "\n".join(lines)

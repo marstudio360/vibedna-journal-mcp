@@ -209,9 +209,32 @@ def lines_for(path: str) -> list[str]:
             _rebuild_later(path)
         elif rec.get("hash") != h:
             rec = {}
-    if rec.get("lines"):
-        return rec["lines"]
-    return [f"- RULE {d[:240]}" for d in decided[:6]] + [f"- RULE {x}" for x in heads]
+    lines = rec.get("lines") or ([f"- RULE {d[:240]}" for d in decided[:6]] + [f"- RULE {x}" for x in heads])
+    # The model's lines are never served as they came: an OPEN line a newer entry closed is dropped, a superseded one
+    # marked, a live state from an earlier day marked unverified, newest first (fresh.py, no AI, ~10-100 ms).
+    try:
+        st = Path(path).stat()
+        ck = hashlib.sha1(json.dumps([st.st_mtime, st.st_size, time.strftime("%Y-%m-%d"), lines],
+                                     ensure_ascii=False).encode("utf-8")).hexdigest()
+        cf = DIR / f"{_key(path)}.fresh.json"
+        try:
+            c = json.loads(cf.read_text(encoding="utf-8"))
+            if c.get("k") == ck:
+                return c["lines"]   # same journal, same day, same lines: ~1 ms
+        except Exception:
+            pass
+        import fresh
+        out = fresh.brief_lines(lines, Path(path).read_text(encoding="utf-8", errors="replace"))
+        try:
+            DIR.mkdir(parents=True, exist_ok=True)
+            tmp = cf.with_suffix(f".{os.getpid()}.tmp")
+            tmp.write_text(json.dumps({"k": ck, "lines": out}, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(cf)
+        except Exception:
+            pass
+        return out
+    except Exception:
+        return lines
 
 
 def brief_text(path: str, lines: list[str] = None, partial: bool = False) -> str:

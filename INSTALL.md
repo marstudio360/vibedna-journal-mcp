@@ -1,4 +1,4 @@
-# Install Neural DNA 2.2.2
+# Install Neural DNA 2.2.3
 
 **Neural DNA: Memory for your AI.** Neural DNA was called Journals DNA until version 1.6; the tool names, the folder layout and every setting are the same, so an install that works today keeps working. Your AI cannot skip your journal: that is still what it does. This file is self-contained: you can follow it yourself, or
 open Claude Code in the unzipped folder and say "install this, following INSTALL.md". The AI should show you each
@@ -551,6 +551,17 @@ Your journals, your rule files and your AI's own memory are never changed by ins
 
 # What changed in each version
 The full list is in CHANGELOG.md.
+
+## New in 2.2.3
+- **The brief stops repeating closed things.** The short brief at the top of a message is written by a cheap model;
+  its lines are now checked against the journal before they are shown, with no AI: a line about something a newer
+  entry closed is left out, one a newer owner decision replaced is marked "superseded", a live state from an earlier
+  day ("offline", "blocked") is marked "unverified: read it live", and the newest lines come first.
+- **Every quoted rule says how old it is.** When a rule stops a command or is reminded, it now carries the date of
+  the line it comes from and, when that line is more than a week old and a newer entry in another journal is about
+  the same thing, that entry beside it: where they disagree, the newer wins.
+- **Fewer notes that only share words.** With no project known, the step notes no longer list entries that only
+  share the step's words. Nothing to set up; nothing else changed.
 
 ## New in 2.2.2
 - **Fewer wrong "ruled out before" notes.** That note could match a proposal to an entry of another project that only

@@ -2760,7 +2760,9 @@ def _intent_map(intent: str, scope: dict = None) -> str:
             continue
         if m.get("name") == "OWNER_SAID_JOURNAL.md" or str(m.get("name")).endswith("RULES_JOURNAL.md"):   # scored below
             continue
-        if not in_scope(m.get("path", "")):
+        # With no project known, a plain entry that only shares the step's words is noise; decided cards and owner
+        # rules above still show.
+        if not sp or not in_scope(m.get("path", "")):
             continue
         e = (m.get("entries") or [{}])[0]
         lines.append(f'- {m["name"]}:{e.get("line", "")} {str(e.get("heading") or "")[:120]}')

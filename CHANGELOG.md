@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.2.3 (2026-12-02)
+
+Built on 2.2.2 with the same pinned dependencies. Nothing to set up again.
+
+- **`fresh.py` (new), the brief** (`owner_brief.lines_for`): the model's lines pass `fresh.brief_lines` before they
+  are shown. An OPEN line is dropped when a strictly later entry closes it (a close tag or closing words in its title)
+  and shares enough rare words with it, title included; marked superseded when a later owner decision on the same
+  thing exists; marked unverified when it states a live state from an earlier day. Newest first within each kind.
+  Dates written month first ("[12/02]") are read as the most recent real date. Replayed on 1,146 real brief lines of
+  our own copy: 2 dropped (both right), 1 superseded (right), 43 marked unverified. Cached per journal and day, ~1 ms.
+- **Quoted rules** (`quick_hook` stops, `cmdguard` reminders): `fresh.rule_note` adds the date of the source line and,
+  past a week, the newest entry of another journal whose title shares two rare words with the rule. ~90 ms, only
+  when a stop or a new reminder is shown.
+- **Noise** (`quickmap` step notes, `neighbours`): no plain entry matches without a known project; path-flattened
+  copies of a journal are not listed as its neighbours.
+
 ## 2.2.2 (2026-11-20)
 
 Built on 2.2.1 with the same pinned dependencies. Nothing to set up again.

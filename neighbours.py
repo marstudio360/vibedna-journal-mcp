@@ -81,7 +81,8 @@ def line_for(journals: list[str], limit: int = 4, path: Path | None = None) -> s
         if _key(j) in done:  # month files of one journal are the same journal
             continue
         done.add(_key(j))
-        near = [n for n in of(j, path) if _key(n[0]) not in own][:limit]
+        # a path-flattened copy of a journal ("a__b__NAME_JOURNAL", a sync folder) is the same journal, not a neighbour
+        near = [n for n in of(j, path) if _key(n[0]) not in own and "__" not in str(n[0])][:limit]
         if near:
             parts.append("%s: %s" % (_key(j), ", ".join(_one(n) for n in near)))
         if len(parts) == 2:
