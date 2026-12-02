@@ -1,4 +1,4 @@
-# Install Neural DNA 2.2.4
+# Install Neural DNA 2.2.5
 
 **Neural DNA: Memory for your AI.** Neural DNA was called Journals DNA until version 1.6; the tool names, the folder layout and every setting are the same, so an install that works today keeps working. Your AI cannot skip your journal: that is still what it does. This file is self-contained: you can follow it yourself, or
 open Claude Code in the unzipped folder and say "install this, following INSTALL.md". The AI should show you each
@@ -551,6 +551,12 @@ Your journals, your rule files and your AI's own memory are never changed by ins
 
 # What changed in each version
 The full list is in CHANGELOG.md.
+
+## New in 2.2.5
+- **Fewer wrong "newer entry" pairings.** A newer entry is shown beside a quoted rule only when its title shares three
+  words with the rule and one of them is rare; with two shared words most pairings were about something else.
+- **A file named after a common word maps nothing.** make_x.py, ship_x.sh, site_x.py or bot.py no longer pull the
+  card of every project with that word in its name. Nothing to set up; nothing else changed.
 
 ## New in 2.2.4
 - **A quoted rule shows its own date.** 2.2.3 added the date of a rule's line to every stop and reminder. The line

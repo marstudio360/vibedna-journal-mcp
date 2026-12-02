@@ -3875,7 +3875,10 @@ def quick_hook(call: dict, prompt: bool = False):
                 except Exception:
                     nj_state, nj_msg = "", ""
                 (deny if nj_state == "deny" else notes).extend([nj_msg] if nj_msg else [])
-            own_journal = any(t in _name_words(j["journal"]) for j in m.get("journals", []) for t in m.get("terms", []))
+            # Only a word that names one thing makes a journal "the file's own": make_x.py, ship_x.sh, site_x.py and
+            # bot.py matched journals named "make-...", "ship-..." and pasted other projects' cards on every call.
+            own_journal = any(t in _name_words(j["journal"]) and _specific(t, 0.3)
+                              for j in m.get("journals", []) for t in m.get("terms", []))
             if not quick_map_text(m) or not (m.get("pieces") or own_journal):
                 continue  # loose word matches are noise, and noise teaches everyone to skip the map
             m = quick_map(tg, limit=3)  # a mapped file: now the cards

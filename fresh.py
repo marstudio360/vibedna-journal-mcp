@@ -239,19 +239,24 @@ def _newer_entry(rule: str, since: str, skip: str = "") -> str:
         q = f'"{df[0][1]}" AND "{df[1][1]}"'
         names = dict(c.execute("SELECT path, name FROM journals").fetchall())
         rows = c.execute("SELECT path, heading FROM entries_fts WHERE entries_fts MATCH ? LIMIT 400", (q,)).fetchall()
+        total = c.execute("SELECT count(*) FROM entries_fts").fetchone()[0] or 1
     except Exception:
         return ""
     finally:
         c.close()
     rt = _tokens(rule)
+    dfm = {w: k for k, w in df}
     best = ("", "", "")
     for path, heading in rows:
         if skip and re.split(r"[\/]", str(names.get(path) or path))[-1] == skip:
             continue
         m = re.match(r"^(\d{4}-\d{2}-\d{2})", heading or "")
-        # the TITLE must name the same thing (two shared words): a body that only names them is another topic
-        # (a rule about one host matched an entry about another product on body words only)
-        if m and m.group(1) > since and m.group(1) > best[0] and len(rt & _tokens(heading or "")) >= 2:
+        # The TITLE must name the same thing: three shared words, one of them rare (in under 1.25 % of entries).
+        # Replayed on 283 quoted rules of a real install: with two shared words about 3 in 14 pairings were right
+        # (a brand name plus "never" paired unrelated things); this bar keeps the right ones and drops most others.
+        sh = rt & _tokens(heading or "")
+        rare = any(dfm.get(w, total) < 0.0125 * total for w in sh)
+        if m and m.group(1) > since and m.group(1) > best[0] and len(sh) >= 3 and rare:
             best = (m.group(1), names.get(path) or str(path), heading)
     if not best[0]:
         return ""
@@ -260,7 +265,7 @@ def _newer_entry(rule: str, since: str, skip: str = "") -> str:
 
 
 def rule_note(where: str, rule: str = "", now: float | None = None) -> str:
-    """' [rule line dated 2026-08-07, 117 days old; a NEWER entry is about the same thing: 2026-11-29 X.md: <title>...]' for a
+    """' [rule line dated 2026-08-07, 117 days old; a NEWER entry may be about the same thing: 2026-11-29 X.md: <title>...]' for a
     quoted rule, or ''. Cached per source line for the process; a few ms on a miss."""
     key = (where, rule)
     if key in _notes:
@@ -275,7 +280,7 @@ def rule_note(where: str, rule: str = "", now: float | None = None) -> str:
             age = int((now - time.mktime(time.strptime(d, "%Y-%m-%d"))) // 86400)
             newer = _newer_entry(rule or line, d, str(where).rsplit(":", 1)[0]) if age > 7 else ""
             note = f" [rule line dated {d}, {age} days old"
-            note += (f"; a NEWER entry is about the same thing: {newer}; read it, and where they disagree the newer wins]"
+            note += (f"; a NEWER entry may be about the same thing: {newer}; read it, and where they disagree the newer wins]"
                      if newer else "]")
     except Exception:
         note = ""

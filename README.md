@@ -10,6 +10,13 @@ share your work with anyone by sending the journal.
 
 It runs on your machine. Your journals stay where they are, in plain markdown.
 
+## New in 2.2.5
+
+- **Fewer wrong "newer entry" pairings.** A newer entry is shown beside a quoted rule only when its title shares three
+  words with the rule and one of them is rare; with two shared words most pairings were about something else.
+- **A file named after a common word maps nothing.** make_x.py, ship_x.sh, site_x.py or bot.py no longer pull the
+  card of every project with that word in its name. Nothing to set up; nothing else changed.
+
 ## New in 2.2.4
 
 - **A quoted rule shows its own date.** 2.2.3 added the date of a rule's line to every stop and reminder. The line

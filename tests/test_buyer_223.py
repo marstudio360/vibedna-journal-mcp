@@ -68,6 +68,9 @@ def test_a_quoted_rule_carries_its_date_and_the_newer_entry(tmp_path, monkeypatc
             ("/j/OTHER_JOURNAL.md", "2026-11-30 [ship] SEED CATALOG", "Greenhouse Fernhost in the body only")):
         c.execute("INSERT INTO journals VALUES (?, ?)", (path, path.rsplit("/", 1)[-1]))
         c.execute("INSERT INTO entries_fts VALUES (?, 1, ?, ?)", (path, heading, body))
+    for i in range(300):   # a real index has thousands of entries: a word is rare against them
+        c.execute("INSERT INTO entries_fts VALUES (?, 1, ?, ?)", ("/j/FILL_JOURNAL.md", f"2026-01-01 [note] fill {i}",
+                                                                  "the greenhouse box runs every day"))
     c.commit()
     c.close()
     monkeypatch.setenv("JOURNAL_HOME", str(home))

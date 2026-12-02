@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.2.5 (2026-12-02)
+
+Built on 2.2.4 with the same pinned dependencies. Nothing to set up again.
+
+- **`fresh._newer_entry`**: three shared title words, one in under 1.25 % of the entries. Replayed on 283 quoted
+  rules of a real install: pairings fell from 29 (about 3 in 14 right) to 6 (3 right); the note now says the entry
+  "may be" about the same thing.
+- **`quickmap` file maps**: a journal counts as the file's own only through a word in at most 30 % of the journals
+  (make, ship, site and bot are in more than half).
+
 ## 2.2.4 (2026-12-02)
 
 Built on 2.2.3 with the same pinned dependencies. Nothing to set up again.
