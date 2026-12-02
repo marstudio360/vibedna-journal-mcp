@@ -766,9 +766,20 @@ _OWNER_SAID = re.compile(r"(veredicto|verdict)\W+(?:de|del|of|from)?\s*(owner|du
 
 # A verdict still to come is not one ("Pendiente el veredicto de Owner y el resultado de E", 2026-10-28: shown
 # as what the owner already said about Clipgen).
-_AWAIT_VERDICT = re.compile(r"\b(?:pendiente|pending|falta|esperando|espera|awaiting|waiting(?: for)?|needs?|sin|no)\s+"
-                            r"(?:el |the |an? |su |his |her |their |del |un )?(?:veredicto|verdict)|"
-                            r"\b(?:veredicto|verdict)\s+(?:pendiente|pending|to come|por venir)", re.I)
+_AWAIT_VERDICT = re.compile(r"\b(?:pendiente|pending|falta|esperando|espera|awaiting|waits?(?: for)?|waiting(?: for)?|"
+                            r"needs?|sin|no)\s+(?:[\w'’]+\s+){0,3}?(?:veredicto|verdict)|"
+                            r"\b(?:veredicto|verdict)\s+(?:pendiente|pending|to come|por venir)|"
+                            # a to-do list that names the verdict it waits for ("STILL OPEN, in order: the owner's
+                            # verdict on the landing" was cited as "the owner already said")
+                            r"^\W*(?:still open|open|pending|pendiente|to do|todo|waits? for|next)\b[^.]{0,40}?"
+                            r"(?:veredicto|verdict)", re.I)
+
+
+_WORK_TAGS = {"ship", "fix", "build", "built", "verified", "measure", "measured", "measurement", "root-cause",
+              "mod-miss", "audit", "release", "release-prep", "release-step", "status", "preview", "research",
+              "finding", "work", "ops", "incident", "handoff", "pointer", "reading"}
+# "[ship]" as the tag, or "[ship:3c4ee96ae251]" inside the title's parentheses
+_WORK_TAG_RE = re.compile(r"\[(?:" + "|".join(map(re.escape, sorted(_WORK_TAGS))) + r")[\]:]", re.I)
 
 
 def _verdicts(expr: str, words: list, cap: int = 3, near: set = None) -> list[dict]:
@@ -806,7 +817,12 @@ def _verdicts(expr: str, words: list, cap: int = 3, near: set = None) -> list[di
                 or next((s for s in vs if has(bare(s)) and len(bare(s).split()) >= 6), ""))
         if not said:
             continue
-        score = (3 if re.search(r"veredicto|verdict", said, re.I) else 2) if said in owner else 1
+        # The title of a session's work entry ([ship], [fix], [build]...) that quotes the owner's go ("owner: "yes"
+        # to ...") is the session's report, not the owner's word on the topic.
+        work = bool(_WORK_TAG_RE.search(heading or ""))
+        from_title = bool(said.strip()) and _fold(said.strip())[:60] in _fold(heading or "")
+        by_owner = said in owner and not (from_title and work)
+        score = (3 if re.search(r"veredicto|verdict", said, re.I) else 2) if by_owner else 1
         said = re.sub(r"^\d{4}-\d{2}-\d{2}[ T]?\d{0,2}:?\d{0,2}\s*(\[[^\]]*\]\s*)?", "", said)
         key = _fold(said)[:80]
         if key in seen:

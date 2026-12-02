@@ -141,6 +141,7 @@ JOURNAL_MD = re.compile(r"journal[^\\/]*\.md$", re.I)
 JOURNAL_NAME = re.compile(r"[\w.-]*journal[\w.-]*\.md", re.I)
 DB_CMD = re.compile(r"\b(psql|sqlite3|mysql|duckdb|neonctl|d1\s+execute|supabase)\b|\bselect\s.+\sfrom\b", re.I | re.S)
 TOKENS = re.compile(r'"([^"]+)"|\'([^\']+)\'|(\S+)')
+HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n(.*?)(?:\n\1\b|\Z)", re.S)
 # Drafts and dated reports are not a project's journal even when "journal" is in their name (Director 2026-10-25:
 # desks/quality held localmodel_firstpass_journal-synonym-groups.md and the gate asked to read that draft).
 # A tool's capability doc ("journal_JUICE.md", about the journal tool) is not a project journal either (2026-10-26:
@@ -510,9 +511,15 @@ def read_turn(call: dict):
                 seen.setdefault("jr", {})[k] = n
                 seen.setdefault("jt", {})[k] = time.time()
         _save(f, seen)
+    # Inside an inline script (a heredoc body) a path is often only data (a test string naming another project's
+    # file pulled that project's whole brief); there a path counts only when the file exists on this machine.
+    docs = [(h.start(2), h.end(2)) for h in HEREDOC.finditer(text[:4000])]
     for m in TOKENS.finditer(text[:4000]):
         tok = next(g for g in m.groups() if g is not None)
         if re.search(r"[\\/]", tok) and not tok.startswith(("-", "http")):
+            if any(a <= m.start() < b for a, b in docs) and not (
+                    os.path.exists(tok) or (cwd and os.path.exists(os.path.join(cwd, tok)))):
+                continue
             paths.append(tok)
     paths = list(dict.fromkeys(paths))[:6]
     had_paths = bool(paths)
@@ -874,7 +881,8 @@ def main():
         rem = cmdguard.reminder_note(cmd, seen_r)
         if rem:
             _save(f_r, seen_r)
-            event("reminder")
+            # which rules and on what, so reminders can be counted right or wrong later (they were logged bare)
+            event("reminder", rules=re.findall(r"\(([^()\s]+\.md:\d+)\)", rem)[:3], text=cmd[:160])
             if not (tm and tm.get("deny")):
                 tm = {"note": rem + ("\n\n" + tm["note"] if tm and tm.get("note") else "")}
         try:  # a unit named in the command: its newest incident/pause entry (unitmap.py, 2026-11-10)

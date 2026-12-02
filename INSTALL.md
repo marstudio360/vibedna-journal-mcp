@@ -1,4 +1,4 @@
-# Install Neural DNA 2.2.5
+# Install Neural DNA 2.2.6
 
 **Neural DNA: Memory for your AI.** Neural DNA was called Journals DNA until version 1.6; the tool names, the folder layout and every setting are the same, so an install that works today keeps working. Your AI cannot skip your journal: that is still what it does. This file is self-contained: you can follow it yourself, or
 open Claude Code in the unzipped folder and say "install this, following INSTALL.md". The AI should show you each
@@ -551,6 +551,14 @@ Your journals, your rule files and your AI's own memory are never changed by ins
 
 # What changed in each version
 The full list is in CHANGELOG.md.
+
+## New in 2.2.6
+- **Fewer false "the owner already said" notes.** The title of a session's work entry that quotes the owner's go
+  ("owner: yes to shipping it") is no longer shown as his word on the topic, and a to-do line or a line that waits
+  for his verdict is no longer shown as a verdict.
+- **A path that is only data in an inline script is not a read.** A file name written inside a script the AI runs
+  inline counts only when the file exists, and the words inside such a script no longer call rule reminders.
+  Nothing to set up; nothing else changed.
 
 ## New in 2.2.5
 - **Fewer wrong "newer entry" pairings.** A newer entry is shown beside a quoted rule only when its title shares three

@@ -10,6 +10,15 @@ share your work with anyone by sending the journal.
 
 It runs on your machine. Your journals stay where they are, in plain markdown.
 
+## New in 2.2.6
+
+- **Fewer false "the owner already said" notes.** The title of a session's work entry that quotes the owner's go
+  ("owner: yes to shipping it") is no longer shown as his word on the topic, and a to-do line or a line that waits
+  for his verdict is no longer shown as a verdict.
+- **A path that is only data in an inline script is not a read.** A file name written inside a script the AI runs
+  inline counts only when the file exists, and the words inside such a script no longer call rule reminders.
+  Nothing to set up; nothing else changed.
+
 ## New in 2.2.5
 
 - **Fewer wrong "newer entry" pairings.** A newer entry is shown beside a quoted rule only when its title shares three

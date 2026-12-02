@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.2.6 (2026-12-02)
+
+Built on 2.2.5 with the same pinned dependencies. Nothing to set up again.
+
+- **`quickmap._verdicts`**: an owner sentence that is the title of a work entry ([ship], [fix], [build], [verified],
+  [measured]... as the tag or as "[ship:<tag>]" in the title) is not marked as the owner's; `_AWAIT_VERDICT` also
+  matches "waits for the owner verdict" and to-do lines ("STILL OPEN ... the owner's verdict on ...").
+- **`quick_hook.read_turn`**: a path inside a heredoc body counts as a read only when it exists on disk.
+- **`cmdguard.reminder_note`**: a heredoc body does not call reminders (replay of 276 real commands: 568 hits to
+  451, 45 rules to 37); each reminder event now logs its rules and the command, so reminders can be counted.
+
 ## 2.2.5 (2026-12-02)
 
 Built on 2.2.4 with the same pinned dependencies. Nothing to set up again.
