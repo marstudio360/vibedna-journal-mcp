@@ -133,7 +133,7 @@ _SITE = (os.environ.get("VIBEDNA_SITE") or "https://vibedna.ai").rstrip("/")
 
 # This copy's version. Bump it when packaging; check_for_update compares it against
 # what the site currently publishes, so an installed copy can tell it is behind.
-VERSION = "2.2.3"
+VERSION = "2.2.4"
 PRODUCT_SLUG = "journal"
 
 
@@ -2742,11 +2742,14 @@ def _behind_note(content: str, block: str, cap: int = 20) -> str:
     if not after:
         return ""
     # owner entries first, then the NEWEST of the rest in order (where things stopped matters more than the morning)
-    owner = [t for rest, t in after if not rest]
+    # Owner entries were uncapped: a journal with 240 owner decisions after its Handoff pasted 240 lines into every
+    # note that named it. The 12 newest are shown.
+    owner_all = [t for rest, t in after if not rest]
+    owner = owner_all[-12:]
     others = [t for rest, t in after if rest]
     keep = max(cap - len(owner), 5)
     shown = owner + others[-keep:]
-    cut = len(others) - min(keep, len(others))
+    cut = len(others) - min(keep, len(others)) + len(owner_all) - len(owner)
     more = f"\n- ... and {cut} older (journal_read)" if cut > 0 else ""
     return (f"> HANDOFF IS BEHIND: it was written {when}, and {len(after)} entr{'y' if len(after) == 1 else 'ies'} "
             f"came after it. It does not know them: read them before trusting it or telling anyone where things stand "

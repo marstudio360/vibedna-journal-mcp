@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.2.4 (2026-12-02)
+
+Built on 2.2.3 with the same pinned dependencies. Nothing to set up again.
+
+- **`fresh.rule_note`**: the quoted rule's line is found by its text (the given line, then the nearest line that holds
+  it); the line number saved at compile time drifts as the file grows. In one real install 253 of 260 quoted rules
+  pointed one or more lines off; by text all 302 compiled rules are found. A rule whose text is gone gets no note.
+- **`server._behind_note`**: owner entries written after the Handoff are capped at the 12 newest (they were
+  uncapped; one real journal pasted 240 lines into every note that named it); the rest are counted.
+
 ## 2.2.3 (2026-12-02)
 
 Built on 2.2.2 with the same pinned dependencies. Nothing to set up again.

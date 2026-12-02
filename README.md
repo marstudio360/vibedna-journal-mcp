@@ -10,6 +10,15 @@ share your work with anyone by sending the journal.
 
 It runs on your machine. Your journals stay where they are, in plain markdown.
 
+## New in 2.2.4
+
+- **A quoted rule shows its own date.** 2.2.3 added the date of a rule's line to every stop and reminder. The line
+  number saved with a rule drifts as the file grows, so the date could come from the line next to it. The rule is
+  now found in its file by its text.
+- **A behind Handoff lists at most 12 owner decisions.** When a journal's Handoff is older than its entries, the note
+  that says so listed every owner decision written since; on a busy journal that was hundreds of lines in one note.
+  Now the 12 newest, then a count of the rest. Nothing to set up; nothing else changed.
+
 ## New in 2.2.3
 
 - **The brief stops repeating closed things.** The short brief at the top of a message is written by a cheap model;

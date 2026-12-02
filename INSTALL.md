@@ -1,4 +1,4 @@
-# Install Neural DNA 2.2.3
+# Install Neural DNA 2.2.4
 
 **Neural DNA: Memory for your AI.** Neural DNA was called Journals DNA until version 1.6; the tool names, the folder layout and every setting are the same, so an install that works today keeps working. Your AI cannot skip your journal: that is still what it does. This file is self-contained: you can follow it yourself, or
 open Claude Code in the unzipped folder and say "install this, following INSTALL.md". The AI should show you each
@@ -551,6 +551,14 @@ Your journals, your rule files and your AI's own memory are never changed by ins
 
 # What changed in each version
 The full list is in CHANGELOG.md.
+
+## New in 2.2.4
+- **A quoted rule shows its own date.** 2.2.3 added the date of a rule's line to every stop and reminder. The line
+  number saved with a rule drifts as the file grows, so the date could come from the line next to it. The rule is
+  now found in its file by its text.
+- **A behind Handoff lists at most 12 owner decisions.** When a journal's Handoff is older than its entries, the note
+  that says so listed every owner decision written since; on a busy journal that was hundreds of lines in one note.
+  Now the 12 newest, then a count of the rest. Nothing to set up; nothing else changed.
 
 ## New in 2.2.3
 - **The brief stops repeating closed things.** The short brief at the top of a message is written by a cheap model;

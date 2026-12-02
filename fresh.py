@@ -186,7 +186,14 @@ def _rule_path(name: str):
     return _files["paths"].get(name)
 
 
-def _source_line(where: str) -> str:
+def _norm(s: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"\*\*|`", "", s)).lower().strip()
+
+
+def _source_line(where: str, rule: str = "") -> str:
+    """The rule's own line. The line number in `where` was right when the test was compiled and drifts as the file
+    grows (in one real install 253 of 260 quoted rules pointed one or more lines off), so the line is found by the rule's
+    text: the given line, then the nearest line that holds it. '' when the text is gone."""
     m = re.match(r"^(.+?):(\d+)$", str(where or ""))
     p = _rule_path(m.group(1)) if m else None
     if not p:
@@ -197,7 +204,11 @@ def _source_line(where: str) -> str:
             _files[str(p)] = (mt, p.read_text(encoding="utf-8", errors="replace").splitlines())
         lines = _files[str(p)][1]
         n = int(m.group(2))
-        return lines[n - 1] if 0 < n <= len(lines) else ""
+        key = _norm(re.sub(r"^\[[^\]]*\]\s*", "", rule or ""))[:50]
+        if not key:
+            return lines[n - 1] if 0 < n <= len(lines) else ""
+        hits = [i for i, ln in enumerate(lines, 1) if key in _norm(ln)]
+        return lines[min(hits, key=lambda i: abs(i - n)) - 1] if hits else ""
     except Exception:
         return ""
 
@@ -256,7 +267,7 @@ def rule_note(where: str, rule: str = "", now: float | None = None) -> str:
         return _notes[key]
     note = ""
     try:
-        line = _source_line(where)
+        line = _source_line(where, rule)
         dates = _DATE.findall(line)
         if dates:
             d = max(dates)
