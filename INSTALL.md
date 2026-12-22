@@ -1,4 +1,4 @@
-# Install Neural DNA 2.2.6
+# Install Neural DNA 2.3.0
 
 **Neural DNA: Memory for your AI.** Neural DNA was called Journals DNA until version 1.6; the tool names, the folder layout and every setting are the same, so an install that works today keeps working. Your AI cannot skip your journal: that is still what it does. This file is self-contained: you can follow it yourself, or
 open Claude Code in the unzipped folder and say "install this, following INSTALL.md". The AI should show you each
@@ -31,8 +31,8 @@ file is outside your journal folders and is that project's own notes, not your i
 1. `<folder>/.venv/`: the private Python of step 1, inside the unzipped folder.
 2. `~/.claude/settings.json`: two keys in its `env` block, `JOURNAL_MCP_DIR` and `JOURNAL_PYTHON`, after a backup
    `settings.json.bak_journals_<date>_<time>` next to it.
-3. In Claude Code, through the `claude` command: one MCP server named `journal` (user scope, kept in
-   `~/.claude.json`) and one plugin, `journals@journals-dna`, from the local folder `<folder>/mod` (recorded under
+3. In Claude Code, through the `claude` command: one MCP server named `neural-dna` (user scope, kept in
+   `~/.claude.json`; on an update from 2.2.6 or earlier the old name `journal` stays beside it, see step 4) and one plugin, `journals@journals-dna`, from the local folder `<folder>/mod` (recorded under
    `~/.claude/plugins/`, with a copy in `~/.claude/plugins/cache/journals-dna/`, and switched on in `enabledPlugins`
    of `settings.json`).
 4. `~/.journal/`, made on first use: the search index of your journals, the mod's session state and its logs.
@@ -191,7 +191,7 @@ It prints every change and writes nothing. These are the changes step 4 makes, a
 - **`~/.claude/settings.json`**, written by `install_mod.py` itself: two keys in its `env` block, `JOURNAL_MCP_DIR`
   (this folder) and `JOURNAL_PYTHON` (the `.venv` Python), so the mod can find the tool. Before writing, it saves a
   copy next to it as `settings.json.bak_journals_<date>_<time>`; nothing else in the file is changed.
-- **The journal server**, through `claude mcp add journal -s user -- <folder>/.venv/bin/python <folder>/server.py`
+- **The journal server**, through `claude mcp add neural-dna -s user -- <folder>/.venv/bin/python <folder>/server.py`
   (Claude Code keeps user-scope servers in `~/.claude.json`).
 - **The journals mod**, through `claude plugin marketplace add <folder>/mod` and `claude plugin install
   journals@journals-dna` (Claude Code records the local marketplace and the plugin under `~/.claude/plugins/`, keeps
@@ -212,7 +212,7 @@ your PATH, it still writes the two keys and prints the three `claude` commands f
 works.
 
 **Restart Claude Code** (close it and open a new session): the mod and the server load at start. Check:
-- `claude mcp list` shows `journal` as connected;
+- `claude mcp list` shows `neural-dna` as connected (after an update, `journal` too);
 - `claude plugin list` shows `journals@journals-dna` enabled;
 - ask your AI: `journal_quick("<a word from your project>")`.
 
@@ -222,13 +222,27 @@ The default rules pack is already on: nothing to set up. To see it, without runn
 ```
 It prints the stop the mod would give (`STOP ONCE: Force push to main caught ...`).
 
+**Updating from 2.2.6 or earlier** (the server was called `journal`): the same two commands, from the new folder. The
+dry run lists what is different for you, and nothing else changes:
+- `neural-dna` is added with the settings your `journal` entry had, and `journal` now runs `<folder>/old_name.py`, a
+  small stand-in that passes every call to the same tool. A rule, a permission or another program that names
+  `mcp__journal__journal_quick` keeps working. If one of the two cannot be written, the old entry is put back;
+- a permission in `~/.claude/settings.json` that names `mcp__journal__...` is repeated for `mcp__neural-dna__...` in
+  the same list (allowed stays allowed, denied stays denied). Your own line stays;
+- a hook or a script of yours that looks for `mcp__journal__` keeps seeing only the calls made under the old name: add
+  `mcp__neural-dna__` to it.
+
+`.venv/bin/python old_name.py --report` shows what still uses the old name; when nothing does,
+`.venv/bin/python install_mod.py --drop-old-name` removes it. The Vibedna Connector app
+(up to version 0.1.8) finds this tool by its old name, so with that app on your computer keep it.
+
 ## 4a. Check
 ```bash
 .venv/bin/python install_mod.py --check
 ```
 It changes no setting and none of your files. Each line says `ok` or `FIX` with what to do: the two settings keys,
 the server entry and the mod in Claude Code, that the journal server loads, and that the mod's hook answers. An
-older `journal` entry that would run instead of this one, and a `JOURNAL_ROOTS` the hooks cannot see, are `FIX`
+entry that runs an older copy of this tool, and a `JOURNAL_ROOTS` the hooks cannot see, are `FIX`
 lines too. It also lists the rule and memory files it found, which stay exactly as they are. The tool's own index (`~/.journal`)
 is made the first time anything calls it, here or in your first session.
 
@@ -273,7 +287,7 @@ Add the journal server to the app the way the app adds MCP servers (step 7) so y
 ## 7. Other MCP clients (no mod)
 Add the server to your client's MCP config, with the `.venv` Python by its full path:
 ```json
-{ "mcpServers": { "journal": { "command": "<folder>/.venv/bin/python", "args": ["<folder>/server.py"] } } }
+{ "mcpServers": { "neural-dna": { "command": "<folder>/.venv/bin/python", "args": ["<folder>/server.py"] } } }
 ```
 The tools work the same; the briefs and stops before edits need the mod (Claude Code) or an adapter (step 6).
 
@@ -533,7 +547,7 @@ Everything runs in temporary folders; your journals and `~/.journal` are not tou
 ## Undo (uninstall)
 | What | How |
 |---|---|
-| Server, mod and settings keys | `.venv/bin/python install_mod.py --uninstall` (add `--dry-run` first to see it). It runs `claude mcp remove journal -s user`, `claude plugin uninstall journals@journals-dna` and `claude plugin marketplace remove journals-dna`, then removes the two `env` keys from `~/.claude/settings.json` (and the `env` block if it is left empty) plus any `enabledPlugins` / `extraKnownMarketplaces` entry left for this plugin only, with a backup first. Restart Claude Code afterwards |
+| Server, mod and settings keys | `.venv/bin/python install_mod.py --uninstall` (add `--dry-run` first to see it). It runs `claude mcp remove neural-dna -s user` (and the same for the old name `journal` when it runs this tool), `claude plugin uninstall journals@journals-dna` and `claude plugin marketplace remove journals-dna`, then removes the two `env` keys from `~/.claude/settings.json` (and the `env` block if it is left empty), the permissions it repeated for the new name plus any `enabledPlugins` / `extraKnownMarketplaces` entry left for this plugin only, with a backup first. Restart Claude Code afterwards |
 | The index, session state, owner briefs, compiled rules, logs, your tools list and your pattern files | delete `~/.journal` |
 | An app adapter | follow "Remove" in `mod-adapters/<app>/INSTALL.md` |
 | The Obsidian map | delete `_obsidian/` and `.obsidian/` in that folder |
@@ -551,6 +565,23 @@ Your journals, your rule files and your AI's own memory are never changed by ins
 
 # What changed in each version
 The full list is in CHANGELOG.md.
+
+## New in 2.3.0
+- **It shows as `neural-dna` in your AI app.** The MCP server was still called `journal` there. The tools keep their
+  names (`journal_quick`, `journal_append` and the rest), so in Claude Code they are now `mcp__neural-dna__journal_quick`
+  and so on. **Updating:** unzip, make the `.venv` and run `install_mod.py`. The old name keeps working: `journal`
+  becomes a small stand-in that passes every call on, so your rules and habits do not break, and a permission you
+  wrote for `mcp__journal__` is repeated for the new name. `old_name.py --report` shows what still uses the old name,
+  and `install_mod.py --drop-old-name` takes it out when you want.
+- **Faster check after each command.** When a command's output names something you already ruled on, the note comes
+  sooner: each journal entry is read once and what was found is kept (`~/.journal/verdict_cuts.sqlite`). Same notes.
+- **Faster search on big journals.** `journal_search` ranks first and reads the text only of what it shows. Same
+  results, same order.
+- **The first question on a new install finds your journals.** Reading a journal before anything had searched once
+  answered "Journal not found".
+- **Python 3.10 and 3.11 work in full.** On 3.10 step 1 failed: six of the pinned packages need 3.11, so 3.10 now gets
+  its own pins. On both, the part of the mod that dates a quoted rule and shows the newer entry did not load, with no
+  message. On 3.12 and newer nothing changes.
 
 ## New in 2.2.6
 - **Fewer false "the owner already said" notes.** The title of a session's work entry that quotes the owner's go

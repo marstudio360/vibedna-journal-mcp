@@ -5,7 +5,8 @@ What Neural DNA touches, where data goes, and how to report a vulnerability.
 ## What it is
 
 A **local MCP server** (`server.py`, a Python stdio process started by your MCP client) plus, in Claude Code, the
-**journals mod** (a plugin whose hooks run `quick_hook.py` before and after tool calls). The BETA adapters for
+**journals mod** (a plugin whose hooks run `quick_hook.py` before and after tool calls). After an update, the server's old
+name (`journal`) runs `old_name.py`, which starts the same `server.py` and passes its messages on, on this machine. The BETA adapters for
 Codex, GitHub Copilot and Cursor (`mod-adapters/`) run the same `quick_hook.py` from each app's own hooks file, which
 you copy in yourself. It opens no network listener
 unless you set `JOURNAL_TRANSPORT=http`, which is meant only for cloud hosting, or set up the optional search by
@@ -53,6 +54,10 @@ meaning, whose service listens on `127.0.0.1` only, or run `growth.py --serve <p
 - `~/.journal/` (index, the mod's per-session state, `quick_errors.log` when the hook fails, the judge's cache and
   cost log, the compiled rule tests, the mod's event log, the flood guard's call count, the checks' logs; with an app
   adapter, `adapter_queue/` for the briefs that wait for the next tool call).
+- `~/.journal/verdict_cuts.sqlite`: sentences of your own journals already picked out for the check after a command, so
+  they are not looked for again (dropped after 30 days without use).
+- `~/.journal/old_name_calls.jsonl`, only after an update: one line per call made under the old server name (time, tool
+  name, folder, process number; never the arguments), and `old_name_tools.json`, the tool list it shows.
 - `~/journal-outbox/` (or `JOURNAL_OUTBOX`), only when an append targets a read-only journal.
 - `~/.journal/growth/` (the memory map page, `neighbours.json`, `neighbours_meaning.json`), only when you run
   `growth.py`. A page made with `--hide-names` or `--demo-names` carries no journal name and no entry title.

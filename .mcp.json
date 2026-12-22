@@ -1,6 +1,6 @@
 {
   "mcpServers": {
-    "journal": {
+    "neural-dna": {
       "command": "python",
       "args": ["server.py"]
     }

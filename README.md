@@ -10,6 +10,24 @@ share your work with anyone by sending the journal.
 
 It runs on your machine. Your journals stay where they are, in plain markdown.
 
+## New in 2.3.0
+
+- **It shows as `neural-dna` in your AI app.** The MCP server was still called `journal` there. The tools keep their
+  names (`journal_quick`, `journal_append` and the rest), so in Claude Code they are now `mcp__neural-dna__journal_quick`
+  and so on. **Updating:** unzip, make the `.venv` and run `install_mod.py`. The old name keeps working: `journal`
+  becomes a small stand-in that passes every call on, so your rules and habits do not break, and a permission you
+  wrote for `mcp__journal__` is repeated for the new name. `old_name.py --report` shows what still uses the old name,
+  and `install_mod.py --drop-old-name` takes it out when you want.
+- **Faster check after each command.** When a command's output names something you already ruled on, the note comes
+  sooner: each journal entry is read once and what was found is kept (`~/.journal/verdict_cuts.sqlite`). Same notes.
+- **Faster search on big journals.** `journal_search` ranks first and reads the text only of what it shows. Same
+  results, same order.
+- **The first question on a new install finds your journals.** Reading a journal before anything had searched once
+  answered "Journal not found".
+- **Python 3.10 and 3.11 work in full.** On 3.10 step 1 failed: six of the pinned packages need 3.11, so 3.10 now gets
+  its own pins. On both, the part of the mod that dates a quoted rule and shows the newer entry did not load, with no
+  message. On 3.12 and newer nothing changes.
+
 ## New in 2.2.6
 
 - **Fewer false "the owner already said" notes.** The title of a session's work entry that quotes the owner's go
@@ -174,7 +192,7 @@ It runs on your machine. Your journals stay where they are, in plain markdown.
 
 | Part | What it is |
 |---|---|
-| `server.py` | The journal MCP server: 35 tools to read, search, write and keep journals (works with any MCP client) |
+| `server.py` | The MCP server (`neural-dna` in your AI app): 35 tools to read, search, write and keep journals (works with any MCP client) |
 | `quickmap.py`, `quick_hook.py` | The quick map and the checks the mod runs (local, no network; no AI unless you switch the judge on) |
 | `judge.py`, `owner_brief.py` | Optional: the judge (your `claude` command decides what is really relevant) and the owner brief of each project |
 | `rulecompile.py`, `cmdguard.py` | Your rules as exact tests and reminders (written once by the judge, run with no AI), the shared server flood guard and the paid-run guard |
@@ -190,6 +208,7 @@ It runs on your machine. Your journals stay where they are, in plain markdown.
 | `meaning.py`, `builtmap.py` | Search by meaning (optional, local model) and the "already built" check |
 | `embed_server.py` | Optional: one shared embedding service on a team GPU machine |
 | `mod/` | The journals mod, a Claude Code plugin |
+| `old_name.py` | Keeps the server's old name, `journal`, answering after an update |
 | `install_mod.py` | One command that installs the server and the mod in Claude Code, and undoes it |
 | `examples/DEMO_PROJECT.md` | A small journal to try everything on (copy it as `DEMO_JOURNAL.md` into a test folder) |
 | `BRAIN_MAP_TEMPLATE.md`, `RULES_TEMPLATE.md` | Copy-paste starting points |

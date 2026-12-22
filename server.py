@@ -1,5 +1,5 @@
 """
-Journal MCP: the library of project journals.
+Neural DNA (the journal server): the library of project journals.
 
 ONE journal per project = ONE source of truth. Inside each journal lives the
 project's roadmap, state, decisions, incidents, handoffs, fixes, all as
@@ -117,7 +117,7 @@ _MANUAL_SHORT = (
     "Leave the Handoff so the next session can continue from the brief alone. Full manual: journal_how_to()."
 )
 
-mcp = FastMCP("journal", instructions=_MANUAL_SHORT)
+mcp = FastMCP("neural-dna", instructions=_MANUAL_SHORT)
 
 # ─── Storage ────────────────────────────────────────────────────────────────
 _HOME = Path(os.environ.get("JOURNAL_HOME") or str(Path.home() / ".journal"))
@@ -126,15 +126,19 @@ _DB = _HOME / "index.sqlite"
 _CONFIG = _HOME / "config.toml"
 
 # ─── Marketplace connector (pairs an install to the store) ─
-# The Journal MCP IS the connector to vibedna.ai. No separate MCP. Pairing saves
+# This server IS the connector to vibedna.ai. No separate MCP. Pairing saves
 # a connect-token here; the engine never takes payment (checkout is on the site).
 _AUTH = _HOME / "auth.json"
 _SITE = (os.environ.get("VIBEDNA_SITE") or "https://vibedna.ai").rstrip("/")
 
 # This copy's version. Bump it when packaging; check_for_update compares it against
 # what the site currently publishes, so an installed copy can tell it is behind.
-VERSION = "2.2.6"
+VERSION = "2.3.0"
 PRODUCT_SLUG = "journal"
+try:   # the version an AI app reads when it connects; without it, it reads the mcp library's own
+    mcp._mcp_server.version = VERSION
+except AttributeError:
+    pass
 
 
 def _http_get(path: str, timeout: int = 20, token: str = "") -> dict:
@@ -202,6 +206,19 @@ def _save_auth(d: dict) -> None:
         os.chmod(_AUTH, 0o600)  # owner only on macOS/Linux; Windows keeps it in the user profile
     except OSError:
         pass
+
+
+def _client_folder() -> Path:
+    """The folder of the chat this call comes from. One shared process can serve many chats (the Vibedna Connector
+    for desktop's local door); the door sends the chat's folder in params._meta.vibedna_folder. With no door, the
+    process runs in the chat's folder, as before."""
+    try:
+        from mcp.server.lowlevel.server import request_ctx
+        meta = request_ctx.get().meta
+        folder = str(((getattr(meta, "model_extra", None) or {}) if meta is not None else {}).get("vibedna_folder") or "")
+    except (ImportError, LookupError):
+        folder = ""
+    return Path(folder) if folder and Path(folder).is_dir() else Path.cwd()
 
 
 def _default_roots() -> list[Path]:
@@ -1025,6 +1042,10 @@ def _resolve(name_or_path: str) -> Optional[dict]:
         return {"path": str(p)} if _is_journal_path(p) else None
     c = _conn()
     try:
+        if not c.execute("SELECT 1 FROM journals LIMIT 1").fetchone():   # a new install: nothing was indexed yet
+            c.close()
+            _index_refresh_internal()
+            c = _conn()
         cols = "path, name, project, size_bytes, mtime, head"
         proj_hint = ""
         if ("/" in nq or "\\" in nq) and not Path(nq).is_absolute():
@@ -1655,8 +1676,9 @@ def _entry_search(c, groups: list[list[str]], project: str, kind: str, limit: in
             name_hits[path] = hit
     any_expr = " OR ".join(_fts_or(g) for g in groups)
     all_expr = " AND ".join(_fts_or(g) for g in groups)
-    sel = ("SELECT rowid, path, line, heading, bm25(entries_fts, 0.0, 0.0, 8.0, 1.0) AS score, "
-           "snippet(entries_fts, -1, '[', ']', ' ... ', 12) AS snip FROM entries_fts WHERE entries_fts MATCH ?")
+    # Only the rank here: path, heading and the snippet of every match (not only of the rows kept) were read from disk
+    # before sorting, up to 30 s of processor on a long query over a 600 MB index.
+    sel = "SELECT rowid, bm25(entries_fts, 0.0, 0.0, 8.0, 1.0) AS score FROM entries_fts WHERE entries_fts MATCH ?"
     queries = [(all_expr, "", [], 300), (any_expr, "", [], max(400, limit * 40))]
     if len(groups) > 1:
         for g in groups:
@@ -1667,34 +1689,47 @@ def _entry_search(c, groups: list[list[str]], project: str, kind: str, limit: in
     cand: dict[int, tuple] = {}
     for expr, extra, xargs, k in queries:
         for row in c.execute(sel + filt + extra + " ORDER BY score LIMIT ?", (expr, *fargs, *xargs, k)).fetchall():
-            cand.setdefault(row[0], row)
+            cand.setdefault(row[0], (row[1], expr))
     if not cand:
         return []
+    info: dict[int, tuple] = {}
+    for i in range(0, len(cand), 500):
+        chunk = list(cand)[i:i + 500]
+        for rid, path, line, heading in c.execute(
+                f"SELECT rowid, path, line, heading FROM entries_fts WHERE rowid IN ({','.join('?' * len(chunk))})", chunk):
+            info[rid] = (path, line, heading)
     # Which query words each candidate entry covers, decided by FTS itself (same tokenizer and stemming).
     # Words found in the heading itself break ties, so the entry titled with the query comes first.
     cover: dict[int, set] = {rid: set() for rid in cand}
     head_cover: dict[int, set] = {rid: set() for rid in cand}
-    ids = list(cand)
     for gi, g in enumerate(groups):
-        for i in range(0, len(ids), 500):
-            chunk = ids[i:i + 500]
-            q = f"SELECT rowid FROM entries_fts WHERE entries_fts MATCH ? AND rowid IN ({','.join('?' * len(chunk))})"
-            for (rid,) in c.execute(q, (_fts_or(g), *chunk)).fetchall():
-                cover[rid].add(gi)
-            for (rid,) in c.execute(q, ("heading : " + _fts_or(g), *chunk)).fetchall():
-                head_cover[rid].add(gi)
+        for expr, into in ((_fts_or(g), cover), ("heading : " + _fts_or(g), head_cover)):
+            for (rid,) in c.execute("SELECT rowid FROM entries_fts WHERE entries_fts MATCH ?", (expr,)):
+                if rid in into:
+                    into[rid].add(gi)
     ranked = []
-    for rid, (_r, path, line, heading, score, snip) in cand.items():
+    for rid, (score, expr) in cand.items():
+        path, line, heading = info.get(rid) or ("", 0, "")
         if path not in meta:
             continue
         own = len(cover[rid])
         total = len(cover[rid] | name_hits.get(path, set()))
-        ranked.append(((-total, -own, -len(head_cover[rid]), score), path, line, heading, score, snip, total))
+        ranked.append(((-total, -own, -len(head_cover[rid]), score), path, line, heading, score, (rid, expr), total))
     ranked.sort(key=lambda r: r[0])
     by_path: dict[str, dict] = {}
     order: list[str] = []
-    for _key, path, line, heading, score, snip, total in ranked:
-        snip = (snip or "").replace("\n", " ").strip() or heading
+    kept: dict[str, int] = {}
+
+    def snippet(at: tuple, heading: str) -> str:
+        got = c.execute("SELECT snippet(entries_fts, -1, '[', ']', ' ... ', 12) FROM entries_fts "
+                        "WHERE entries_fts MATCH ? AND rowid = ?", (at[1], at[0])).fetchone()
+        return ((got and got[0]) or "").replace("\n", " ").strip() or heading
+
+    for _key, path, line, heading, score, at, total in ranked:
+        if path not in by_path and len(order) >= limit or kept.get(path, 0) >= 3:
+            continue
+        kept[path] = kept.get(path, 0) + 1
+        snip = snippet(at, heading)
         if path not in by_path:
             name, proj, mt = meta[path]
             by_path[path] = {
@@ -3649,7 +3684,7 @@ def journal_config_add_root(path: str) -> dict:
         return {"ok": True, "note": "Already configured"}
     roots.append(str(p))
     # Write TOML manually (tomllib is read-only)
-    body = "# Journal MCP config\n\nroots = [\n"
+    body = "# Neural DNA config\n\nroots = [\n"
     for r in roots:
         body += f'  "{r.replace(chr(92), "/")}",\n'
     body += "]\n"
@@ -3667,7 +3702,7 @@ def journal_get_claude_rule() -> str:
     journals: read at session start, append after every shipped piece of
     work, update state/roadmap/handoff sections as things change.
 
-    Without this rule, Journal MCP tools sit unused. WITH this rule, every
+    Without this rule, the journal tools sit unused. WITH this rule, every
     AI session opens cold, reads the project journal, and is up to speed
     in 30 seconds, no re-explaining.
 
@@ -3697,7 +3732,7 @@ def journal_install_rule(scope: str = "global", confirm: bool = False) -> dict:
     if scope == "global":
         target = Path.home() / ".claude" / "CLAUDE.md"
     else:
-        target = Path.cwd() / "CLAUDE.md"
+        target = _client_folder() / "CLAUDE.md"
     existing = ""
     if target.exists():
         try:

@@ -4,7 +4,7 @@
 
 What it does: before Codex edits a file (apply_patch) or runs a command, the journal of that project is put in front of it (its Handoff, current state, pending, decisions, newest entries). On each prompt it gets the journal map of what you named; after a command it gets what you already ruled on about names in the output. Same core as the Claude Code mod (`quick_hook.py`), different plug.
 
-You need: the journal tool folder (the one with `quick_hook.py`, called `<JOURNAL_MCP_DIR>` below) and a Python 3.10+ (`<PYTHON>`). The journal MCP server itself is added to Codex the usual way; the hooks work without it, but journal reads only count when the AI uses the journal tools or reads a `*_JOURNAL.md`.
+You need: the journal tool folder (the one with `quick_hook.py`, called `<JOURNAL_MCP_DIR>` below) and a Python 3.10+ (`<PYTHON>`). The MCP server itself (`neural-dna`) is added to Codex the usual way; the hooks work without it, but journal reads only count when the AI uses the journal tools or reads a `*_JOURNAL.md`.
 
 ## Install
 

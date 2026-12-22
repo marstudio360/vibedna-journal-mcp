@@ -32,6 +32,15 @@ test('saving to a journal is shown once it worked', async ($, on) => {
   expect(status.at(-1)).toBe('Neural DNA · saved to your journal')
 })
 
+for (const tool of ['mcp__neural-dna__journal_append', 'mcp__vibedna__local_neuraldna_journal_append',
+  'mcp__vibedna__local_journal_journal_append']) {
+  test('saving is shown as saved through ' + tool, async ($, on) => {
+    const status = world(on, null)
+    await $.tool.call({ tool, name_or_path: 'X_JOURNAL.md', entry: 'done' })
+    expect(status.at(-1)).toBe('Neural DNA · saved to your journal')
+  })
+}
+
 test('a normal edit changes nothing on screen', async ($, on) => {
   const status = world(on, null)
   await $.tool.call({ tool: 'Edit', file_path: '/work/a.py', old_string: 'a', new_string: 'b' })

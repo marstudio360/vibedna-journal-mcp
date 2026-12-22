@@ -193,8 +193,8 @@ def _save(f, seen: dict):
 
 
 def _jtool(name) -> str:
-    """The journal tool's own name, whatever server carries it: "mcp__journal__journal_quick" and a connector's
-    "mcp__<server>__local_journal_journal_quick" are both "journal_quick" (reads made through a connector were never
+    """The journal tool's own name, whatever server carries it: "mcp__neural-dna__journal_quick", its old name
+    "mcp__journal__journal_quick" and a connector's "mcp__<server>__local_journal_journal_quick" are all "journal_quick" (reads made through a connector were never
     counted as journal reads)."""
     last = str(name or "").rsplit("__", 1)[-1]
     m = re.search(r"journal_(?:read_section|read|handoff_brief|search|quick)$", last)

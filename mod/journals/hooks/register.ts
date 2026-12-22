@@ -36,13 +36,13 @@ const SHELL = /^(Bash|PowerShell)$/
 const AGENT = /^(Agent|Task)$/
 const JOURNAL_FILE = /journal[^\\/]*\.md$/i
 const READ = /^(Read|Grep|Glob)$/
-const DATA = /^mcp__(?!journal__).*(sql|query)/i
+const DATA = /^mcp__(?!journal__|neural-?dna__).*(sql|query)/i
 const MCP = /^mcp__/
-// The journal tools under their own server ("mcp__journal__journal_quick") or carried by a connector
-// ("mcp__<server>__local_journal_journal_quick"): reads and saves made through a connector were treated as any
+// The journal tools under their own server ("mcp__neural-dna__journal_quick", or "mcp__journal__journal_quick", its
+// name until 2.2.6) or carried by a connector ("mcp__<server>__local_journal_journal_quick"): reads and saves made through a connector were treated as any
 // other MCP call, so they never opened the gate and never showed "saved".
-const JOURNAL_READ_TOOL = /^mcp__(?:journal__|.+__local_journal_)journal_(read|read_section|handoff_brief|search|quick)$/
-const JOURNAL_SAVE_TOOL = /^mcp__(?:journal__|.+__local_journal_)journal_(append|update_section|decision_add|capability_add)$/
+const JOURNAL_READ_TOOL = /^mcp__(?:journal__|neural-?dna__|.+__local_(?:journal|neuraldna)_)journal_(read|read_section|handoff_brief|search|quick)$/
+const JOURNAL_SAVE_TOOL = /^mcp__(?:journal__|neural-?dna__|.+__local_(?:journal|neuraldna)_)journal_(append|update_section|decision_add|capability_add)$/
 // No silent cut: a very long message once took longer to map than the check is given, it was cut, and the session
 // answered with no map and no word that one was missing.
 const LATE = 'JOURNALS: the map for this message did not arrive in time (the check was cut at its 30 s limit), so ' +

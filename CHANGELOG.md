@@ -1,5 +1,36 @@
 # Changelog
 
+## 2.3.0 (2026-12-22)
+
+Built on 2.2.6 with the same pinned dependencies (Python 3.10 gets its own). Run `install_mod.py` from the new folder once.
+
+- **The MCP server is `neural-dna`** (it was `journal`): FastMCP name, `install_mod.py`, the docs. Tool names, the
+  folder, `~/.journal`, the plugin id `journals@journals-dna` and the settings keys are the same. The server now also
+  reports this package's version when an app connects (it reported the mcp library's).
+- **`old_name.py`** (new, standard library only): what the name `journal` runs after an update. It lists the same
+  tools from a kept list, starts `server.py` on the first call, passes messages both ways, closes it after ten quiet
+  minutes (`JOURNAL_OLD_NAME_IDLE_S`), and logs the tool name of each call (`--report`).
+- **`install_mod.py`**: an entry that runs a copy of this tool is moved to this folder with its own env (before, it
+  had to be removed by hand); permissions for `mcp__journal__` are repeated for `mcp__neural-dna__`; a failed step puts
+  the old entry back; `--check` and `--uninstall` know both names; `--drop-old-name`; an update records its version.
+- **The mod** reads both names, and the name a connector gives them (`local_journal_`, `local_neuraldna_`).
+- **`quickmap.output_check`**: `_named_verdicts` replaces the per-name re-reading of up to 300 whole entries; what is cut
+  from an entry is kept by the hash of its text. The same 60 real command outputs over 4,246 entries gave the same 60
+  answers: 70 s before, 26 s with nothing kept yet, 8 s after.
+- **`server._entry_search`**: rank first, then path, heading and snippet only for the rows shown. 100 real searches over
+  the same entries gave the same 100 lists: 0.61 s each before (median), 0.05 s now.
+- **`server._resolve`**: with an empty index it builds it once before it says a journal is not found (`journal_read` or
+  `journal_handoff_brief` as the very first call of a new install).
+- With the Vibedna Connector app on the computer, a new install registers the old name too: the app looks for this
+  tool by it.
+- **`journal_install_rule(scope="project")`** writes to the folder of the chat that asked when one shared copy of the
+  server works for several chats (`params._meta.vibedna_folder`, sent by the Vibedna Connector app).
+- **`requirements.txt`**: six pins ask for Python 3.11, so `pip install -r` failed on 3.10, which the docs name as
+  enough. They carry a version marker now, with the newest version that runs on 3.10 beside each. Full suite passed on
+  3.10 and 3.12.
+- **`fresh.py`** used f-string syntax that only Python 3.12 reads, so on 3.10 and 3.11 it did not load and rule dates and
+  newer-entry notes were missing. A test now reads every file as Python 3.10.
+
 ## 2.2.6 (2026-12-02)
 
 Built on 2.2.5 with the same pinned dependencies. Nothing to set up again.

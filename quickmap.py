@@ -836,6 +836,145 @@ def _verdicts(expr: str, words: list, cap: int = 3, near: set = None) -> list[di
             for sc, _, w, j, ln, s, p in out[:cap]]
 
 
+_PATHLIKE = re.compile(r"\S*[._/\\]\S*")
+_VERDICT_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+|\s+·\s+")
+# A verdict sentence holds one of these: plain text is looked for first, the costly patterns only where it is found.
+_VERDICT_HINTS = ("veredicto", "verdict", "rechazad", "rejected", "dead", "sirve", "work", "seamless", "usable",
+                  "owner", "dueño")
+
+
+def _is_verdict(s: str) -> bool:
+    low = s.lower()
+    if not any(h in low for h in _VERDICT_HINTS):
+        return False
+    b = _PATHLIKE.sub(" ", s)   # file and script names are not verdicts
+    return bool((_VERDICT_RE.search(b) or _OWNER_SAID.search(b)) and not s.startswith("- [") and not _AWAIT_VERDICT.search(b))
+
+
+# What output_check needs from an entry (its owner-verdict sentences, folded, with the ones beside them), cut once and
+# kept in verdict_cuts.sqlite under the text's own hash. Before, every command cut up to 300 whole entries again for each
+# of up to 40 names it had printed.
+_CUTS_V = "1"
+
+
+def _cut_entry(heading: str, body: str) -> list:
+    full = (body or "") + "\n" + _HEAD_DATE.sub("", heading or "")
+    sents = [s.strip() for s in _VERDICT_SPLIT.split(full) if s.strip()]
+    out, wide = [], None
+    for s in sents:
+        if not _is_verdict(s):
+            continue
+        if wide is None:
+            wide = [_fold(x) for x in re.split(r"(?<=[.!?])\s+|\n+", body or "")]
+        bare, i = _PATHLIKE.sub(" ", s), sents.index(s)
+        said = re.sub(r"^\d{4}-\d{2}-\d{2}[ T]?\d{0,2}:?\d{0,2}\s*(\[[^\]]*\]\s*)?", "", s)
+        key = _fold(said[:260])[:40]
+        k = next((n for n, x in enumerate(wide) if key and key in x), -1)
+        out.append([s, int(bool(_OWNER_SAID.search(bare))), _fold(s), _fold(bare), len(bare.split()),
+                    "\n".join(_fold(x) for x in sents[max(0, i - 1):i + 2]),
+                    "\n".join(wide[max(0, k - 1):k + 2]) if k >= 0 else "", said])
+    return out
+
+
+def _entry_cuts(rows: list, mem: dict) -> None:
+    """rows: (rowid, heading). Fills mem[rowid] = the entry's cuts, from the disk cache or cut now and kept there."""
+    import hashlib
+    want = [(rid, h) for rid, h in rows if rid not in mem]
+    if not want:
+        return
+    c = _conn()
+    try:
+        bodies = dict(c.execute("SELECT rowid, body FROM entries_fts WHERE rowid IN (%s)" % ",".join("?" * len(want)),
+                                [r for r, _ in want]).fetchall())
+    finally:
+        c.close()
+    ver = hashlib.blake2b("|".join([_CUTS_V, _VERDICT_RE.pattern, _OWNER_SAID.pattern, _AWAIT_VERDICT.pattern,
+                                    _VERDICT_SPLIT.pattern, _PATHLIKE.pattern, _HEAD_DATE.pattern,
+                                    ",".join(_VERDICT_HINTS)]).encode("utf-8"), digest_size=8).hexdigest()
+    keys = {rid: hashlib.blake2b((ver + "\0" + (h or "") + "\0" + (bodies.get(rid) or "")).encode("utf-8", "replace"),
+                                 digest_size=16).hexdigest() for rid, h in want}
+    db, kept = None, {}
+    try:
+        import sqlite3
+        db = sqlite3.connect(str(Path(os.environ.get("JOURNAL_HOME") or str(Path.home() / ".journal"))
+                                 / "verdict_cuts.sqlite"), timeout=0.5)
+        db.execute("PRAGMA journal_mode=WAL")
+        db.execute("CREATE TABLE IF NOT EXISTS cuts (k TEXT PRIMARY KEY, v TEXT, at INTEGER)")
+        ks = list(set(keys.values()))
+        kept = dict(db.execute("SELECT k, v FROM cuts WHERE k IN (%s)" % ",".join("?" * len(ks)), ks).fetchall())
+    except Exception:
+        pass
+    fresh = {}
+    for rid, h in want:
+        k = keys[rid]
+        try:
+            mem[rid] = json.loads(kept[k])
+        except Exception:
+            mem[rid] = _cut_entry(h, bodies.get(rid) or "")
+            fresh[k] = json.dumps(mem[rid], ensure_ascii=False)
+    try:
+        if db is not None and fresh:
+            now = int(time.time())
+            db.executemany("INSERT OR REPLACE INTO cuts VALUES (?, ?, ?)", [(k, v, now) for k, v in fresh.items()])
+            db.execute("DELETE FROM cuts WHERE at < ?", (now - 30 * 86400,))   # an entry still in use is cut again
+            db.commit()
+    except Exception:
+        pass
+    finally:
+        if db is not None:
+            db.close()
+
+
+def _named_verdicts(name: str, phrase: str, words: list, mem: dict, cap: int = 3) -> list[dict]:
+    """The owner's verdicts on a name written AS IS in a command's output: the best `cap` of the topic (same order as
+    _verdicts), then only the ones whose title or sentence, or the sentence beside it, holds the name."""
+    words = [w for w in words if re.fullmatch(r"[a-z0-9]{3,}", w)]
+    if not words:
+        return []
+    c = _conn()
+    try:
+        if "names" not in mem:
+            mem["names"] = dict(c.execute("SELECT path, name FROM journals").fetchall())
+        rows = c.execute("SELECT rowid, path, line, heading FROM entries_fts WHERE entries_fts MATCH ? LIMIT 300",
+                         (f"({phrase}) AND {_VERDICT_FTS}",)).fetchall()
+    except Exception:
+        return []
+    finally:
+        c.close()
+    rows = [r for r in rows if _HEAD_DATE.match(r[3] or "")]
+    cuts = mem.setdefault("cuts", {})
+    try:
+        _entry_cuts([(r[0], r[3]) for r in rows], cuts)
+    except Exception:
+        return []
+    has = re.compile(r"(?<![a-z0-9])(?:" + "|".join(re.escape(w) for w in words) + ")").search
+    lit = re.compile(r"(?<![\w-])" + re.escape(name) + r"(?![\w-])").search
+    out, seen = [], set()
+    for rid, path, line, heading in rows:
+        vs = cuts[rid]
+        if not vs:
+            continue
+        owner = [v for v in vs if v[1]]
+        got = (next((v for v in owner if has(v[2])), None) or (owner[0] if owner and has(_fold(heading)) else None)
+               or next((v for v in owner if has(v[5])), None) or next((v for v in vs if has(v[3]) and v[4] >= 6), None))
+        if not got:
+            continue
+        work = bool(_WORK_TAG_RE.search(heading or ""))
+        by_owner = bool(got[1]) and not (work and got[2][:60] in _fold(heading or ""))
+        score = (3 if re.search(r"veredicto|verdict", got[0], re.I) else 2) if by_owner else 1
+        key = _fold(got[7])[:80]
+        if key in seen:
+            continue
+        seen.add(key)
+        m = _HEAD_DATE.match(heading)
+        out.append((score, m.group(1) + " " + (m.group(2) or "00:00"), mem["names"].get(path, Path(path).name),
+                    int(line), got[7][:260], path, got[6], _fold(heading)))
+    out.sort(key=lambda x: x[:6], reverse=True)
+    return [{"when": w, "journal": j, "line": ln, "said": sd, "owner": True, "path": p}
+            for sc, w, j, ln, sd, p, beside, head in out[:cap]
+            if sc >= 2 and (lit(head) or lit(_fold(sd)) or lit(beside))]
+
+
 # A newer entry that says a piece was replaced, moved or redesigned (2026-10-27: a session edited media-library.js
 # three times because a 2026-10-22 entry said "Library tab ... media-library.js"; since the App Studio tab redesign
 # of 2026-10-25 the company Library tab is clib() in aa.html, and the map showed that only as one passive line).
@@ -1755,6 +1894,7 @@ def output_check(call: dict, shown: set) -> set:
             c.close()
     except Exception:
         pass
+    mem: dict = {}
     found, hit = {}, set()   # one line per verdict, listing every name it covers ("these are NOT outages" = 3 units)
     for t in ids:
         words = [p for p in re.split(r"[-_]", t) if p]
@@ -1762,27 +1902,7 @@ def output_check(call: dict, shown: set) -> set:
         # The name must be written AS IS (dash or underscore kept) in the verdict sentence or the entry's title:
         # FTS splits "owner_orders" into two common words that match any owner sentence (2026-10-28 noise test).
         # The sentence right before or after counts too ("Seen down: a, b. Owner correction: these are NOT outages").
-        try:
-            c = _conn()
-            try:
-                ents = {(p, int(ln)): (_fold(h or ""), [_fold(s) for s in re.split(r"(?<=[.!?])\s+|\n+", b or "")])
-                        for p, ln, h, b in c.execute(
-                            "SELECT path, line, heading, body FROM entries_fts WHERE entries_fts MATCH ? LIMIT 300",
-                            (f"({phrase}) AND {_VERDICT_FTS}",)).fetchall()}
-            finally:
-                c.close()
-        except Exception:
-            ents = {}
-        lit = re.compile(r"(?<![\w-])" + re.escape(t) + r"(?![\w-])")
-
-        def named(v) -> bool:
-            head, sents = ents.get((v["path"], int(v["line"])), ("", []))
-            if lit.search(head) or lit.search(_fold(v["said"])):
-                return True
-            key = _fold(v["said"])[:40]
-            i = next((k for k, s in enumerate(sents) if key and key in s), -1)
-            return i >= 0 and any(lit.search(s) for s in sents[max(0, i - 1):i + 2])
-        vs = [v for v in _verdicts(phrase, words, cap=3) if v.get("owner") and named(v)]
+        vs = _named_verdicts(t, phrase, words, mem)
         for v in vs[:2]:
             if v["said"] not in found and len(found) >= 6:
                 continue

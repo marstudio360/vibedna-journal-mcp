@@ -261,7 +261,8 @@ def _newer_entry(rule: str, since: str, skip: str = "") -> str:
     if not best[0]:
         return ""
     title = re.sub(r"^\d{4}-\d{2}-\d{2}(?: \d{2}:\d{2})?\s*", "", best[2])[:140].strip()
-    return f"{best[0]} {re.split(r'[\/]', best[1])[-1]}: {title}"
+    name = re.split(r"[\\/]", best[1])[-1]
+    return f"{best[0]} {name}: {title}"
 
 
 def rule_note(where: str, rule: str = "", now: float | None = None) -> str:
