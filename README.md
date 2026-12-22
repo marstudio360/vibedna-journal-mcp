@@ -1,5 +1,7 @@
 # Neural DNA
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-marstudio360-vibedna-journal-mcp-a6c8aa71/badge.svg)](https://www.tensorblock.co/mcp/servers/github-marstudio360-vibedna-journal-mcp-a6c8aa71)
+
 **Memory for your AI.**
 
 Neural DNA was called Journals DNA until version 1.6. Only the name changed: the tools, the folders and the settings are the same.
